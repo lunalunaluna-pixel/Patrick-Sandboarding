@@ -472,7 +472,7 @@
 .result-metrics b{margin-left:3px;color:#104e78}.patties-detail span:nth-child(2) b{color:#b32664}.patties-detail span:nth-child(3) b{color:#1268b7}
 @media(max-height:330px){.detailed-result{padding:4px 10px;gap:3px;font-size:10px}#gameOverOverlay{padding-bottom:2vh}.restart-btn{padding:5px 30px}}
 </style>
-</head>
+<style>#rideMenu button{padding:10px;border:0;border-radius:12px;background:#ffe498;font-size:16px;font-weight:bold;width:100%;margin:5px auto;color:#15394b}#pauseRide[hidden]{display:none!important}#panel{max-height:88dvh;overflow:auto}#log7{font-size:13px;color:white;line-height:1.6}#log7 div{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}#log7 span{background:#072e4455;border-radius:7px;padding:4px}</style></head>
 <body>
     <div id="game-root">
         <canvas id="gameCanvas"></canvas>
@@ -489,7 +489,7 @@
             </div>
             <div class="hud-controls">
                 <button id="rankBtn" class="hud-btn" aria-label="Top three scores" title="Top scores"><svg viewBox="0 0 24 24"><path d="M6 3h12v5c0 9-12 9-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10" stroke="#ffe48b"/></svg></button>
-<button id="muteBtn" class="hud-btn" aria-label="Sound settings" title="Sound settings"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<button class="hud-btn" id="pauseRide" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button><button id="muteBtn" class="hud-btn" aria-label="Sound settings" title="Sound settings"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/><path class="slash" d="M3 3l18 18"/></svg></button>
 <button id="fullscreenBtn" class="hud-btn fs-btn" type="button" title="Toggle fullscreen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/><path d="M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3"/></svg></button>
             </div>
         </header><dialog id="panel" aria-labelledby="panelTitle">
@@ -498,7 +498,7 @@
 <label>Music <output id="bgNumber"></output><input type="range" min="0" max="100" id="bgLevel"></label>
 <label>Sound effects <output id="fxNumber"></output><input type="range" min="0" max="100" id="fxLevel"></label>
 </section>
-<section id="rankPane" hidden><ol id="ranks"></ol><div class="legend"></div></section>
+<section hidden id="rideMenu"><button id="rideResume">Resume</button><button id="rideAgain">Restart</button></section><section id="rankPane" hidden><ol id="ranks"></ol><div id="log7"></div><div class="legend"></div></section>
 </dialog>
 
 
@@ -650,11 +650,16 @@ for(const id of ['bgLevel','fxLevel']){
  slider.oninput=()=>{if(id==='bgLevel')bgLevel=+slider.value;else fxLevel=+slider.value;applyLevels();storePref(id==='bgLevel'?'_music':'_effects',+slider.value)}
 }
 el('fxLevel').onchange=()=>{sound.unlock();sound.patty('patty')};
+el('pauseRide').onclick=()=>{if(state!==STATE.PLAYING)return;showPanel(false);el('soundPane').hidden=true;el('panelTitle').textContent='Paused';el('rideMenu').hidden=false};
+el('rideResume').onclick=()=>panel.close();
+el('rideAgain').onclick=()=>{panel.close();resetGame();state=STATE.PLAYING;updateHud()};
 function showPanel(rank){
+ el('rideMenu').hidden=true;
  if(updateOrientationPrompt())return;
  clearHands();el('panelTitle').textContent=rank?'Top 3 scores':'Sound';
  el('soundPane').hidden=rank;el('rankPane').hidden=!rank;
  el('ranks').innerHTML=[0,1,2].map(i=>'<li><span>#'+(i+1)+'</span><b>'+(records[i]?.toLocaleString('en-US')??'—')+'</b></li>').join('');
+ if(rank)el('log7').innerHTML='<b>Longest ride · '+(medals7.best||0)+' m</b><div>'+goals7.map(([a,b],i)=>'<span style="color:'+(medals7[i]?'#ffdc80':'#c5e3ec')+'">'+(medals7[i]?'★ ':'☆ ')+a+' · '+b+'</span>').join('')+'</div>';
  applyLevels();panel.showModal()
 }
 muteBtn.onclick=()=>showPanel(false);el('rankBtn').onclick=()=>showPanel(true);
@@ -1125,12 +1130,21 @@ function saveBestScore(val) {
 
             let courseBag=[],gateChain=0,trackSeed=1,runStats,landingPulse=0,trailMarks=[],airMomentum=1;
 function rngTrack(){trackSeed=(Math.imul(trackSeed,1664525)+1013904223)>>>0;return trackSeed/4294967296}
-function newStats(){return {patty:0,red:0,blue:0,flips:0,perfect:0,gates:0,chain:0,record:false,reason:'',distance:0}}
+let medals7={};
+try{medals7=JSON.parse(localStorage.getItem('patrick_v7_log'))||{}}catch{}
+const goals7=[['Coast','500 m'],['Marathon','1,500 m'],['Pilot','3 flips'],['Pearl','Blue jelly'],['Precision','2 clean landings'],['Slalom','3 gates in a row'],['Rush','Speed ×1.6'],['Feast','25 patties']];
+function finish7(){
+ const r=runStats;
+ [distance>=500,distance>=1500,r.flips>=3,r.blue>0,r.perfect>=2,r.chain>=3,r.fast,patties>=25].forEach((yes,i)=>{if(yes)medals7[i]=true});
+ medals7.best=Math.max(medals7.best||0,Math.floor(distance));
+ try{localStorage.setItem('patrick_v7_log',JSON.stringify(medals7))}catch{}
+}
+function newStats(){return {streak:0,patty:0,red:0,blue:0,flips:0,perfect:0,gates:0,chain:0,record:false,reason:'',distance:0}}
 function jumpCueX(h){return h.cx-Math.max(150,Math.min(350,h.wFront*1.45+speed*speedMul*12))}
 
 function course(){
  if(!courseBag.length){
-  courseBag=[0,1,2,3,4,5,6,7,8,9,10,11,12];
+  courseBag=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
   for(let i=courseBag.length-1;i>0;i--){const j=Math.floor(rngTrack()*(i+1));[courseBag[i],courseBag[j]]=[courseBag[j],courseBag[i]]}
   if(lastChunkType===-1){
    const n=courseBag.length-1,k=courseBag.indexOf(0);[courseBag[n],courseBag[k]]=[0,courseBag[n]];
@@ -1150,7 +1164,15 @@ function specialTrack(kind){
    const wx=start+dx+i*step;items.push({wx,y:terrainHeight(wx)-lift,type,size:type==='patty'?16:20,bob:i*.7})
   })
  }
- if(kind===5){
+ if(kind===13){
+ add(0,.24,203,310,'boost',true);add(670,.12,123,165);
+ trail(-124,['patty','red','patty','red','patty'],104);
+ spawnPattyArc(start+670,terrainHeight(start+670),145,72,5,1);nextHillX+=1440
+ }else if(kind===14){
+ for(let j=0;j<3;j++)add(j*310,.12+j*.038+Math.min(.04,distance/30000),118,124);
+ trail(-85,['patty','patty','red']);trail(245,['red','patty','red']);
+ trail(525,['red','blue','red'],89,Math.min(100,viewH*.24));nextHillX+=1390
+ }else if(kind===5){
   add(0,.18,175,140,'boost',true);
   trail(-206,['patty','patty','red','patty','red'],96);
   nextHillX+=860
@@ -1321,7 +1343,7 @@ function spawnHills(targetX) {
             }
 
             function showResult(){
- const fields={resultReason:runStats.reason,resultDistance:Math.round(runStats.distance)+' m',resultFlips:runStats.flips+' / '+runStats.perfect+' perfect',resultGates:runStats.gates,resultPlain:runStats.patty,resultRed:runStats.red,resultBlue:runStats.blue,finalPatties:patties,finalBest:bestScore};
+ const fields={resultReason:runStats.reason+" · "+(runStats.perfect>=3?"S":runStats.flips>=2||runStats.gates>=3?"A":distance>=300?"B":"C"),resultDistance:Math.round(runStats.distance)+' m',resultFlips:runStats.flips+' / '+runStats.perfect+' perfect',resultGates:runStats.gates,resultPlain:runStats.patty,resultRed:runStats.red,resultBlue:runStats.blue,finalPatties:patties,finalBest:bestScore};
  for(const [id,v] of Object.entries(fields))el(id).textContent=v;
  el('newRecord').hidden=!runStats.record;
 }
@@ -1397,12 +1419,12 @@ function updateHud() {
             function triggerCrash(wx,reason='Crash') {
                 if(state!==STATE.PLAYING)return;
                 runStats.reason=reason;runStats.record=Math.floor(score)>bestScore;runStats.distance=distance;
-                showResult();
+                finish7();showResult();
                 state = STATE.CRASHED;
                 hitstop = 5;
                 slowMoFrames = 26;
-                shakeFrames = 22;
-                shakeAmp = 14;
+                shakeFrames = 15;
+                shakeAmp = 9;
                 crashDelay = 1.62;
                 crashFlap=Math.sin(frameCount*.28)*(!player.onGround||boostHeld||['shocked','excited'].includes(player.mood)?.22:.055);
                 gameOverCooldown = 0.65;
@@ -1619,12 +1641,12 @@ function update(dt) {if(orientationLocked||panel.open)return;
  const drive=brakeHeld?-1:boostHeld?1:tapTime>0?tapDir:0;
  brakeBtn.classList.toggle("pressed",drive<0);boostBtn.classList.toggle("pressed",drive>0);const targetMul=drive>0?1.65:drive<0?.48:1;
                 speedMul += (targetMul - speedMul) * (drive?.21:.1);
-                if (boostHeld) speedLines = Math.max(speedLines, .35+Math.min(.37,speed*speedMul/50));
+                if(speedMul>=1.6)runStats.fast=true;if (boostHeld) speedLines = Math.max(speedLines, .35+Math.min(.37,speed*speedMul/50));
 
                 const targetBase = Math.min(MAX_SPEED, BASE_SPEED + distance * 0.0031);
                 if (player.onGround) {
                     coyoteTimer = 0.09;
-                    speed+=(targetBase-speed)*.045+Math.sin(infoNow.angle)*.21;
+                    speed+=(targetBase-speed)*.045+Math.sin(infoNow.angle)*(.21+Math.min(.035,distance*.000025));
                     speed=Math.max(Math.max(5.8,targetBase-2.1),Math.min(MAX_SPEED+1.1,speed));airMomentum=1;
                 } else {
                     coyoteTimer = Math.max(0, coyoteTimer - dt);
@@ -1673,15 +1695,16 @@ function update(dt) {if(orientationLocked||panel.open)return;
                     if (!player.onGround && flipsThisJump > 0) {
                         comboMultiplier = Math.min(3, comboMultiplier + 1);
                         const clean=absDeg<=24;runStats.flips+=flipsThisJump;runStats.perfect+=clean?1:0;landingPulse=1;
-                        const bonus=flipsThisJump*100*comboMultiplier+(clean?100:0);
+                        runStats.streak=clean?Math.min(5,runStats.streak+1):0;
+ const bonus=flipsThisJump*100*comboMultiplier+(clean?100:0)+Math.max(0,runStats.streak-1)*50+Math.max(0,flipsThisJump-1)*75;
                         score += bonus;
                         speed = Math.min(MAX_SPEED + 1.5, speed + 1.2);
                         speedLines = 0.78;
                         sound.land(true);
                         addBurst(player.screenX, nextInfo.y, '#fde047', 12);
-                        addPopText(player.screenX, nextInfo.y - 44, (clean?'PERFECT! +':'LANDED +') + bonus, '#4ade80');
+                        addPopText(player.screenX, nextInfo.y - 44, (clean?'PERFECT ×'+runStats.streak+' +':'LANDED +') + bonus, '#4ade80');
                     } else if (!player.onGround) {
-                        comboMultiplier = 1;landingPulse=.6;
+                        runStats.streak=0;comboMultiplier = 1;landingPulse=.6;
                         sound.land(false);
                         addBurst(player.screenX, nextInfo.y, '#EFEBD5', 6);
                     }
@@ -1878,7 +1901,7 @@ function armCurves(f){
  ]
 }
 function drawPatrick(p){
- ctx.save();ctx.translate(p.screenX,p.y);ctx.rotate(p.angle);if(state===STATE.PLAYING){const squish=landingPulse*.055;ctx.scale(1+squish,1-squish);ctx.translate(0,p.onGround?Math.sin(frameCount*.44)*Math.min(1.0,speed*speedMul*.045)*(1-landingPulse):0);}ctx.lineJoin=ctx.lineCap='round';
+ ctx.save();ctx.translate(p.screenX,p.y);ctx.rotate(p.angle);if(state===STATE.PLAYING){ctx.rotate(p.onGround?(brakeHeld?-.10:boostHeld?.07:0):0);const squish=landingPulse*.092;ctx.scale(1+squish,1-squish);ctx.translate(0,p.onGround?Math.sin(frameCount*.44)*Math.min(1.0,speed*speedMul*.045)*(1-landingPulse):0);}ctx.lineJoin=ctx.lineCap='round';
  const t=state===STATE.LOOP_OUT?loopTimer:5,hold=t<2.5,yell=!p.onGround||boostHeld||p.mood==='shocked'||p.mood==='excited';
  const pink='#ff9381',edge='#58242a',flap=Math.sin(frameCount*.28)*(yell?.22:.055);
  const neck='Q-25 -72 -17 -73 C-11 -75 -9 -57 -3 -56 L-2 -54 L-4 -53';
@@ -1922,7 +1945,7 @@ ctx.fillStyle=g;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#48617891';ctx.str
 }
 function ease(t){t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 function camera(){
- const u=ease(loopTimer/1.05),v=ease((loopTimer-1.38)/.98),r=ease((loopTimer-2.78)/(LOOP_DURATION-2.78));
+ const u=ease(loopTimer/1.16),v=ease((loopTimer-1.38)/.98),r=ease((loopTimer-2.78)/(LOOP_DURATION-2.78));
  const z=Math.exp(Math.log(viewW/20)*(1-u)+Math.log(viewH/36)*u*(1-v)+Math.log(viewH/103)*v*(1-r));
  const x=player.screenX,y=player.y;
  ctx.translate(viewW*.5*(1-r)+x*r,viewH*.5*(1-r)+y*r);
@@ -2010,7 +2033,7 @@ function burst(){
  if(t<.76){ctx.globalAlpha=1-ease((t-.47)/.29);ctx.translate(-t*195,220*t*t);ctx.rotate(-t*6);board()}
  ctx.restore()
 }
-function render() {document.querySelector(".hud-stats").style.visibility=(state!==STATE.PLAYING)?"hidden":"visible";
+function render() {el("pauseRide").hidden=state!==STATE.PLAYING;document.querySelector(".hud-stats").style.visibility=(state!==STATE.PLAYING)?"hidden":"visible";
                 // Zero-ghosting frame clear & transform reset
                 ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
                 ctx.clearRect(0, 0, viewW, viewH);
@@ -2023,7 +2046,8 @@ function render() {document.querySelector(".hud-stats").style.visibility=(state!
                 ctx.fillStyle = sky;
                 ctx.fillRect(0, 0, viewW, viewH);
 
-                if(state===STATE.MENU && cover.naturalWidth){ctx.drawImage(cover,0,0,viewW,viewH);
+                if(state===STATE.PLAYING){ctx.save();const gl=ctx.createLinearGradient(0,0,0,viewH*.68);gl.addColorStop(0,'#eafffb38');gl.addColorStop(1,'#ffffff00');ctx.fillStyle=gl;for(let i=0;i<7;i++){let x=viewW*(i/6+.025*Math.sin(frameCount*.008+i));ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+22,0);ctx.lineTo(x+15,viewH*.7);ctx.lineTo(x-130,viewH*.7);ctx.fill()}ctx.restore()}
+ if(state===STATE.MENU && cover.naturalWidth){ctx.drawImage(cover,0,0,viewW,viewH);
  ctx.save();ctx.translate(viewW*.298,viewH*.762+Math.sin(frameCount*.04)*viewH*.012);
  const sz=Math.min(viewW*.0058,viewH*.00655);ctx.scale(sz,sz);drawPatrick({screenX:0,y:0,angle:-.05,onGround:false});ctx.restore();return}
 ctx.save();
@@ -2111,6 +2135,8 @@ if (shakeFrames > 0) {
  for(const m of trailMarks){const x=m.wx-worldX;if(x<-40||x>viewW+40)continue;ctx.strokeStyle='rgba(106,110,113,'+(m.life*.27)+')';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-12,m.y+2);ctx.lineTo(x+10,m.y+2);ctx.stroke()}
  ctx.restore();
  }
+ if(state===STATE.PLAYING&&player.onGround){
+ ctx.save();ctx.fillStyle='#fff6d9be';for(let i=0;i<13;i++){const u=(frameCount*.037+i*.173)%1;ctx.beginPath();ctx.arc(player.screenX-16-u*speed*speedMul*5,player.y-3-Math.sin(u*3.14)*(7+i*(brakeHeld?2.2:.9)),(1-u)*2.4,0,7);ctx.fill()}ctx.restore()}
  // Jump cues & Krabby Patties
                 for (let i = 0; i < hills.length; i++) drawJumpIndicator(hills[i]);
                 for (let i = 0; i < items.length; i++) {
