@@ -472,7 +472,24 @@
 .result-metrics b{margin-left:3px;color:#104e78}.patties-detail span:nth-child(2) b{color:#b32664}.patties-detail span:nth-child(3) b{color:#1268b7}
 @media(max-height:330px){.detailed-result{padding:4px 10px;gap:3px;font-size:10px}#gameOverOverlay{padding-bottom:2vh}.restart-btn{padding:5px 30px}}
 </style>
-<style>#rideMenu button{padding:10px;border:0;border-radius:12px;background:#ffe498;font-size:16px;font-weight:bold;width:100%;margin:5px auto;color:#15394b}#pauseRide[hidden]{display:none!important}#panel{max-height:88dvh;overflow:auto}#log7{font-size:13px;color:white;line-height:1.6}#log7 div{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}#log7 span{background:#072e4455;border-radius:7px;padding:4px}</style><style>.spd-btn.ready9{outline:3px solid #fffbd2;outline-offset:3px;box-shadow:0 0 18px #fff377!important}</style><style>#brakeBtn,#boostBtn,#actionBtn{touch-action:none;min-width:46px;min-height:46px}#log7 svg{flex:none}#log7 small{line-height:1.3;font-size:12px}</style></head>
+<style>#rideMenu button{padding:10px;border:0;border-radius:12px;background:#ffe498;font-size:16px;font-weight:bold;width:100%;margin:5px auto;color:#15394b}#pauseRide[hidden]{display:none!important}#panel{max-height:88dvh;overflow:auto}#log7{font-size:13px;color:white;line-height:1.6}#log7 div{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}#log7 span{background:#072e4455;border-radius:7px;padding:4px}</style><style>.spd-btn.ready9{outline:3px solid #fffbd2;outline-offset:3px;box-shadow:0 0 18px #fff377!important}</style><style>#brakeBtn,#boostBtn,#actionBtn{touch-action:none;min-width:46px;min-height:46px}#log7 svg{flex:none}#log7 small{line-height:1.3;font-size:12px}</style><style>
+#guideBtn{pointer-events:auto;cursor:pointer;border:2px solid #aef6ff;box-shadow:0 4px #113855;font:bold clamp(14px,3.8vh,23px) sans-serif;min-height:42px;bottom:9%;left:6%;width:auto;margin:0}
+#guide11{text-align:left;color:white;font:500 clamp(13px,3.5vh,16px)/1.4 sans-serif;touch-action:pan-y}
+#guide11 article{padding:6px 10px;margin:6px 0;border-radius:10px;background:#813710;border-left:5px solid #ffad49}
+#guide11 article+article{background:#16468b;border-color:#73ecff}
+#guide11 b{color:#fff4aa}#guide11 button{background:#ffea99;color:#143950;border:none;border-radius:10px;font-weight:bold;padding:9px 12px;cursor:pointer}
+#guide11 footer{display:flex;justify-content:flex-end;margin-top:8px}
+#panel:has(#guide11:not([hidden])){width:min(92vw,570px);box-sizing:border-box;touch-action:pan-y;overflow:auto}
+</style><style>
+.title-actions111{position:absolute;bottom:5.5%;left:70%;transform:translateX(-50%);display:grid;gap:clamp(7px,1.8vh,13px);width:clamp(120px,18vw,290px);pointer-events:none}
+.title-actions111 .start-btn,.title-actions111 #guideBtn{position:static;box-sizing:border-box;width:100%;min-width:0;height:clamp(29px,8.8vh,64px);min-height:0;padding:0 6px;margin:0;display:flex;align-items:center;justify-content:center;border-radius:999px;line-height:1;white-space:nowrap;font-family:inherit;transform:none;border-width:clamp(2px,.43vh,3px)}
+.title-actions111 .start-btn{font-size:clamp(15px,4.25vh,30px);letter-spacing:.075em;font-weight:900}
+.title-actions111 .start-btn:active{transform:translateY(3px)}
+.title-actions111 #guideBtn{font-size:clamp(12px,3.6vh,25px);font-weight:800;letter-spacing:.02em;box-shadow:0 4px 0 #123c54,0 6px 14px #102d4040}
+.title-actions111 #guideBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #123c54}
+@media(max-height:380px){.title-actions111{gap:7px}.title-actions111 #guideBtn{box-shadow:0 3px 0 #123c54}}
+@media(orientation:portrait){.title-actions111{bottom:15%;width:clamp(135px,35vw,250px)}}
+</style></head>
 <body>
     <div id="game-root">
         <canvas id="gameCanvas"></canvas>
@@ -498,8 +515,8 @@
 <label>Music <output id="bgNumber"></output><input type="range" min="0" max="100" id="bgLevel"></label>
 <label>Sound effects <output id="fxNumber"></output><input type="range" min="0" max="100" id="fxLevel"></label>
 </section>
-<section hidden id="rideMenu"><button id="rideResume">Resume</button><button id="rideAgain">Restart</button></section><section id="rankPane" hidden><ol id="ranks"></ol><div id="log7"></div><div class="legend"></div></section>
-</dialog>
+<section hidden id="rideMenu"><button id="rideResume">Resume</button><button id="guidePause">How to play</button><button id="rideAgain">Restart</button></section><section id="rankPane" hidden><ol id="ranks"></ol><div id="log7"></div><div class="legend"></div></section>
+<section id="guide11" hidden></section></dialog>
 
 
         <div id="toast">Fullscreen unavailable. Using the full window.</div>
@@ -546,8 +563,8 @@ M344 28L367 31L364 59L386 32L407 41L378 70L403 106L377 110L360 81L357 107L336 10
 <path fill="#1758a2" stroke="#123970" stroke-width="4" d="M55 114L363 107L370 149L60 158Z"/>
 <g transform="rotate(-1.5 210 134)" fill="white" font-family="Impact,Arial,sans-serif" font-weight="1000" font-size="37"><text x="71" y="145" textLength="282" lengthAdjust="spacingAndGlyphs">SANDBOARDING</text></g>
 </svg></h1>
-<p class="title-desc">Tap to jump. Tap again to double jump.<br>Hold in midair to flip and collect Krabby Patties!<br>5s gates: Boost protects · Brake attracts patties<br>Keys • A / D for speed · Space to jump</p>
-                <button id="startBtn" class="start-btn" type="button">Play</button>
+<div class="title-actions111"><button id="startBtn" class="start-btn" type="button">Play</button>
+                <button class="title-desc" id="guideBtn" type="button">How to play</button></div>
             </div>
         </div>
 
@@ -653,7 +670,23 @@ el('fxLevel').onchange=()=>{sound.unlock();sound.patty('patty')};
 el('pauseRide').onclick=()=>{if(state!==STATE.PLAYING)return;showPanel(false);el('soundPane').hidden=true;el('panelTitle').textContent='Paused';el('rideMenu').hidden=false};
 el('rideResume').onclick=()=>panel.close();
 el('rideAgain').onclick=()=>{panel.close();resetGame();state=STATE.PLAYING;updateHud()};
+function guide11(fromPause){
+ if(!panel.open)showPanel(false);
+ el('rideMenu').hidden=el('soundPane').hidden=true;
+ const g=el('guide11');
+ g.hidden=false;el('panelTitle').textContent='How to play';
+ g.innerHTML='Tap or press Space to jump. Tap again to double jump. Hold in the air to flip, then release to land.'+
+ '<br><b>Hold the glowing button early. Stay on the sand as you pass the sign.</b>'+
+ '<article><b>BOOST　≥ 1.3×　D / →</b><br>Orange gate · Speed up for a 5s shield. It saves you once by bouncing you off a steep slope.</article>'+
+ '<article><b>BRAKE　≤ 0.7×　A / ←</b><br>Blue gate · Slow down for a 5s magnet that pulls in nearby patties and jellyfish.</article>'+
+ 'Gates award 250, 300, then 350 points each. A miss resets the streak.'+
+ '<footer><button id="done11">'+(fromPause?'Back to pause':'Got it')+'</button></footer>';
+ el('done11').onclick=()=>{if(fromPause){g.hidden=true;el('rideMenu').hidden=false;el('panelTitle').textContent='Paused';panel.scrollTop=0}else panel.close()};
+ panel.scrollTop=0
+}
+el('guideBtn').onclick=()=>guide11(false);el('guidePause').onclick=()=>guide11(true);
 function showPanel(rank){
+ el('guide11').hidden=true;
  el('rideMenu').hidden=true;
  if(updateOrientationPrompt())return;
  clearHands();el('panelTitle').textContent=rank?'Top 3 scores':'Sound';
@@ -2017,11 +2050,13 @@ function drawFace(hold,yell,edge){
  for(const [x,y] of [[-6,-56],[-11,-55]]){
  oval(x,y,3.45,5.2,'#fffdf6','#361c22',-.33);
  oval(x+1.55,y+look, .82,yell?1.55:1.05,'#20141a',null,-.23)}
- ink('M-18 -61 l2 -1.7 M-10 -64 l1.6 .6',null,'#32171a',1.5);
+ if(rush&&!stop){
+ ink('M-16.8 -61.9 Q-15 -64.4 -12.7 -62.8 M-9 -64 Q-7.2 -66 -5.1 -64.4',null,'#361c22',1.32)
+ }else ink('M-18 -61 l2 -1.7 M-10 -64 l1.6 .6',null,'#32171a',1.5);
  if(stop){
  ink('M-13 -48Q-6 -51 -2 -48L-4 -44L-12 -45Z','#fff9de',edge,1);ink('M-9 -48V-45M-6 -48V-45',null,edge,.65)
  }else if(rush){
- ink('M-17 -60L-9 -62M-8 -62L-3 -64',null,edge,1.6);ink('M-14 -51Q-7 -47 0 -52Q-5 -32 -14 -51Z','#79202e');ink('M-10 -45Q-8 -47 -5 -45L-7 -43Z','#ff9996',null)
+ ink('M-14 -51Q-7 -47 0 -52Q-5 -32 -14 -51Z','#79202e');ink('M-10 -45Q-8 -47 -5 -45L-7 -43Z','#ff9996',null)
  }else if(yell){
  ink('M-2 -52 Q-14 -51 -11 -40 Q-9 -35 -1 -44 L1 -46 Q-3 -48 -2 -52Z','#751910');
  ink('M-10 -42 Q-7 -44 -5 -42 Q-10 -36 -10 -42','#f25c55',null)
